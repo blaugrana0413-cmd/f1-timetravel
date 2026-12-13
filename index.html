@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUZUKA VIRTUAL TIME-TRAVEL LAP — 鈴鹿サーキット 7時代シム・オンボード1周図鑑</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-carbon: #090b10;
+      --bg-panel: #111520;
+      --bg-panel-2: #171d2c;
+      --suzuka-red: #e10600;
+      --neon-cyan: #00e5ff;
+      --amber: #ffb800;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif;
+      background-color: var(--bg-carbon);
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .telemetry-grid {
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.9; }
+      100% { transform: scale(2.5); opacity: 0; }
+    }
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes scanline {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+    .transition-scanline::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(transparent 44%, rgba(0, 229, 255, 0.16) 50%, transparent 56%);
+      animation: scanline 0.95s linear infinite;
+      pointer-events: none;
+    }
+    .sector-btn.active {
+      border-color: #e10600;
+      background: linear-gradient(90deg, rgba(225, 6, 0, 0.24), rgba(23, 29, 44, 0.95));
+      box-shadow: 0 0 18px rgba(225, 6, 0, 0.22);
+    }
+    .era-pill {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.15), rgba(225, 6, 0, 0.12));
+    }
+  </style>
+</head>
+<body class="min-h-screen telemetry-grid">
+
+  <!-- Top Broadcast Header -->
+  <header class="border-b border-slate-800/90 bg-[#090b10]/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#e10600] flex flex-col items-center justify-center font-mono-tech font-bold text-white shadow-lg shadow-red-950/60 leading-none">
+          <span class="text-xs">SZK</span>
+          <span class="text-[9px] text-red-200 mt-0.5">SIM</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+              SUZUKA VIRTUAL TIME-TRAVEL LAP
+            </h1>
+            <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              ALL ASSETTO CORSA ONBOARD
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            1967葉巻型V12から2026次世代マシンまで、7時代を繋いで駆け抜ける鈴鹿1周オンボード図鑑
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-auto-lap" type="button"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#e10600] hover:bg-red-600 text-white transition flex items-center gap-1.5 shadow-md shadow-red-950/50">
+          <i data-lucide="play" class="w-4 h-4"></i>
+          <span id="auto-lap-label">1周リレー再生</span>
+        </button>
+        <button id="btn-loop-toggle" type="button"
+          class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 transition flex items-center gap-1.5">
+          <i data-lucide="repeat" class="w-4 h-4"></i>
+          <span id="loop-label">ループ: ON</span>
+        </button>
+        <button id="btn-shuffle-mode" type="button"
+          class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition flex items-center gap-1.5">
+          <i data-lucide="shuffle" class="w-4 h-4 text-amber-400"></i>
+          <span id="shuffle-label">ランダム: OFF</span>
+        </button>
+        <button id="btn-toggle-tuner" type="button"
+          class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
+          <i data-lucide="sliders" class="w-4 h-4"></i>
+          <span>繋ぎ目調整</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live 1-Lap Progress & Circuit Spec Strip -->
+  <section class="max-w-7xl mx-auto px-4 pt-4">
+    <div class="bg-[#111520] border border-slate-800 rounded-xl p-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
+        <div class="flex items-center gap-3">
+          <span class="font-mono-tech font-bold text-[#e10600]">1-LAP TELEMETRY</span>
+          <span class="text-slate-300 font-mono-tech">
+            走行距離: <strong id="lap-distance-km" class="text-white">0.00 km</strong> / 5.807 km
+          </span>
+          <span class="hidden sm:inline text-slate-500">|</span>
+          <span class="hidden sm:inline text-slate-400">
+            18 Corners (右10・左8) • 決勝最速 1:30.965 (Antonelli '25) • 予選最速 1:26.983 (Verstappen '25)
+          </span>
+        </div>
+        <div class="font-mono-tech font-bold text-cyan-400">
+          LAP <span id="lap-pct-text">0%</span>
+        </div>
+      </div>
+
+      <!-- Segmented 7-Sector Full Lap Progress Bar -->
+      <div class="relative h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+        <div id="full-lap-bar" class="h-full bg-gradient-to-r from-[#e10600] via-amber-400 to-cyan-400 transition-all duration-200" style="width: 0%;"></div>
+      </div>
+      <div class="grid grid-cols-7 gap-1 mt-1.5 text-[10px] font-mono-tech text-slate-500 text-center">
+        <span>S1: T1-2</span>
+        <span>S2: S字</span>
+        <span>S3: デグナー</span>
+        <span>S4: ヘアピン</span>
+        <span>S5: スプーン</span>
+        <span>S6: 130R</span>
+        <span>S7: シケイン</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main 2-Column Stage -->
+  <main class="max-w-7xl mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- Left Column (7 cols): Onboard Video + 3-Axis Deep Editorial Guide -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- Video Theater -->
+      <div class="bg-[#111520] border border-slate-800 rounded-xl overflow-hidden shadow-2xl">
+        <!-- Broadcast HUD Bar -->
+        <div class="px-4 py-2.5 bg-[#0c0f18] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="badge-sector" class="px-2 py-0.5 rounded bg-[#e10600] text-white font-mono-tech text-xs font-bold">SECTOR 1 / 7</span>
+            <span id="badge-era" class="px-2.5 py-0.5 rounded era-pill border border-cyan-500/30 text-cyan-300 font-mono-tech text-xs font-bold">1967 • 3.0L V12</span>
+            <span id="badge-window" class="hidden sm:inline px-2 py-0.5 rounded bg-slate-900 text-slate-400 font-mono-tech text-[11px]">25s → 42s</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-mono-tech">
+            <span class="text-slate-400">SECTOR TIME:</span>
+            <span id="sector-time-display" class="text-amber-400 font-bold">0.0s / 17.0s</span>
+          </div>
+        </div>
+
+        <!-- 16:9 YouTube Player Container -->
+        <div class="relative w-full aspect-video bg-black">
+          <iframe id="yt-player"
+            class="w-full h-full border-0"
+            src=""
+            title="Suzuka Sim Onboard Video"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen>
+          </iframe>
+
+          <!-- Retro Time-Jump Transition Overlay -->
+          <div id="transition-overlay"
+            class="hidden transition-scanline absolute inset-0 bg-[#090b10]/95 z-20 flex flex-col items-center justify-center p-6 text-center">
+            <div class="font-mono-tech text-xs tracking-[0.28em] text-cyan-400 mb-2">TIME JUMP // NEXT SECTOR</div>
+            <div id="trans-corner" class="text-2xl sm:text-3xl font-extrabold text-white mb-2">SECTOR 1: 1〜2コーナー</div>
+            <div id="trans-machine" class="px-3.5 py-1 rounded-full bg-[#e10600]/20 border border-[#e10600] text-red-200 font-mono-tech text-xs sm:text-sm font-bold">
+              1967 Honda RA300 (3.0L V12)
+            </div>
+            <div class="mt-4 w-52 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="trans-bar" class="h-full bg-cyan-400 transition-all duration-700 w-0"></div>
+            </div>
+          </div>
+
+          <!-- Embed Error Fallback Overlay -->
+          <div id="error-overlay"
+            class="hidden absolute inset-0 bg-[#090b10]/95 z-20 flex flex-col items-center justify-center p-6 text-center">
+            <i data-lucide="alert-triangle" class="w-8 h-8 text-amber-400 mb-2"></i>
+            <div class="text-sm font-bold text-white mb-1">この動画は埋め込み再生が制限されています</div>
+            <p class="text-xs text-slate-400 mb-3">YouTubeで直接視聴するか、次のセクターへ進みます。</p>
+            <div class="flex items-center gap-2">
+              <a id="err-yt-link" href="#" target="_blank" rel="noopener noreferrer"
+                class="px-3.5 py-2 rounded-lg bg-[#e10600] text-white text-xs font-bold">
+                YouTubeで直接開く
+              </a>
+              <button id="btn-err-skip" type="button"
+                class="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-200 text-xs font-semibold">
+                次のセクターへ
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sector Playback Controls -->
+        <div class="px-4 py-3 bg-[#0d111b] flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="btn-prev" type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition">
+              <i data-lucide="skip-back" class="w-3.5 h-3.5"></i> 前の区間
+            </button>
+            <button id="btn-next" type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition">
+              次の区間 <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-replay-sector" type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1 transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 区間頭出し
+            </button>
+          </div>
+
+          <a id="btn-open-yt" href="https://www.youtube.com/watch?v=JeA15Qty7Os&t=25s" target="_blank" rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5 text-red-400"></i>
+            YouTubeで開く
+          </a>
+        </div>
+      </div>
+
+      <!-- Timestamp Tuner Drawer (1-Second Precision & JSON Export/Import) -->
+      <div id="tuner-drawer" class="hidden bg-[#111520] border border-amber-500/50 rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-amber-300 flex items-center gap-1.5">
+              <i data-lucide="scissors" class="w-4 h-4"></i>
+              繋ぎ目微調整ツール（現在: <span id="tuner-sector-name" class="text-white">Sector 1</span>）
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+              映像を見ながら「今の秒数を開始/終了にセット」を押すと、被りゼロの1周リレーを簡単に追い込めます。
+            </p>
+          </div>
+          <button id="btn-close-tuner" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-slate-800">閉じる</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-3">
+          <div class="sm:col-span-6">
+            <label class="block text-[10px] text-slate-400 mb-1">YouTube URL または 動画ID</label>
+            <input id="input-yt-url" type="text"
+              class="w-full px-3 py-1.5 rounded-lg bg-[#090b10] border border-slate-700 text-xs text-white font-mono-tech focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] text-slate-400 mb-1">開始秒 (startSec)</label>
+            <input id="input-start-sec" type="number" min="0" step="1"
+              class="w-full px-3 py-1.5 rounded-lg bg-[#090b10] border border-slate-700 text-xs text-white font-mono-tech focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] text-slate-400 mb-1">終了秒 (endSec)</label>
+            <input id="input-end-sec" type="number" min="1" step="1"
+              class="w-full px-3 py-1.5 rounded-lg bg-[#090b10] border border-slate-700 text-xs text-white font-mono-tech focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <button id="btn-capture-start" type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition">
+            今の再生秒を開始点にセット
+          </button>
+          <button id="btn-capture-end" type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 text-xs font-semibold transition">
+            今の再生秒を終了点にセット
+          </button>
+          <button id="btn-apply-tuner" type="button"
+            class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition">
+            反映して再生テスト
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="btn-export-json" type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5 text-cyan-400"></i> 設定JSONをコピー
+            </button>
+            <button id="btn-toggle-import" type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-400"></i> JSON読込
+            </button>
+          </div>
+          <button id="btn-reset-all" type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-red-950/60 border border-slate-700 text-slate-400 hover:text-red-300 text-xs transition">
+            初期設定に戻す
+          </button>
+        </div>
+
+        <div id="import-box" class="hidden mt-3">
+          <textarea id="input-import-json" rows="3" placeholder="エクスポートしたJSONを貼り付け..."
+            class="w-full p-2.5 rounded-lg bg-[#090b10] border border-slate-700 text-xs text-slate-200 font-mono-tech focus:outline-none focus:border-cyan-400"></textarea>
+          <button id="btn-confirm-import" type="button"
+            class="mt-2 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
+            JSONを適用
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Axis Deep Editorial Guide (Replaces Mini-Game) -->
+      <article class="bg-[#111520] border border-slate-800 rounded-xl p-5">
+        <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-slate-800">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-mono-tech text-cyan-400 font-semibold">
+              <span id="guide-radius">R100 → R60</span>
+              <span>•</span>
+              <span id="guide-channel">Sim Source: Bagg (Assetto Corsa)</span>
+            </div>
+            <h2 id="guide-corner-title" class="text-xl sm:text-2xl font-extrabold text-white mt-1">
+              1〜2コーナー（ファーストカーブ）
+            </h2>
+            <p id="guide-machine-title" class="text-sm font-bold text-amber-300 mt-0.5">
+              1967 Honda RA300 — 3.0L V12 葉巻型ノンウィング時代
+            </p>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-[#090b10] border border-slate-800 text-right">
+            <div class="text-[10px] text-slate-400 font-mono-tech">GEARBOX / AERO</div>
+            <div id="guide-spec-tag" class="text-xs font-mono-tech font-bold text-slate-200 mt-0.5">5MT • Non-Wing</div>
+          </div>
+        </div>
+
+        <!-- 3 Rich Editorial Cards -->
+        <div class="grid grid-cols-1 gap-3.5 mt-4">
+          <!-- Axis 1: Corner & Driving Physics -->
+          <div class="bg-[#0c0f18] border border-slate-800/90 rounded-lg p-4">
+            <div class="flex items-center gap-2 text-xs font-bold text-[#e10600] uppercase tracking-wider mb-1.5">
+              <i data-lucide="compass" class="w-4 h-4"></i>
+              <span>01. コーナー攻略 ＆ コース構造</span>
+            </div>
+            <p id="guide-driving" class="text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <!-- Axis 2: Era & Machine Engineering -->
+          <div class="bg-[#0c0f18] border border-slate-800/90 rounded-lg p-4">
+            <div class="flex items-center gap-2 text-xs font-bold text-cyan-400 uppercase tracking-wider mb-1.5">
+              <i data-lucide="cpu" class="w-4 h-4"></i>
+              <span>02. この時代のマシン ＆ エンジン技術</span>
+            </div>
+            <p id="guide-machine-tech" class="text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <!-- Axis 3: Suzuka Legend & History -->
+          <div class="bg-[#0c0f18] border border-slate-800/90 rounded-lg p-4">
+            <div class="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wider mb-1.5">
+              <i data-lucide="trophy" class="w-4 h-4"></i>
+              <span>03. 鈴鹿・伝説のエピソード</span>
+            </div>
+            <p id="guide-legend" class="text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Right Column (5 cols): Continuous Animated Figure-8 Map + 7-Era Relay List -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- Continuous Figure-8 Suzuka Track Map -->
+      <div class="bg-[#111520] border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-mono-tech font-bold tracking-wider text-slate-200 uppercase flex items-center gap-1.5">
+            <i data-lucide="map" class="w-4 h-4 text-[#e10600]"></i>
+            SUZUKA FIGURE-8 LIVE TRACKER
+          </h3>
+          <span class="text-[11px] text-slate-400">進行に合わせてマシンが移動</span>
+        </div>
+
+        <div class="relative bg-[#090b10] rounded-lg border border-slate-800/80 p-2">
+          <svg id="suzuka-svg" viewBox="0 0 520 270" class="w-full h-auto select-none" role="img" aria-label="Suzuka Circuit Live Figure-Eight Map">
+            <defs>
+              <filter id="glowRed" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <text x="16" y="22" fill="#94a3b8" font-size="10" font-family="JetBrains Mono, monospace">WEST COURSE (西コース)</text>
+            <text x="360" y="22" fill="#94a3b8" font-size="10" font-family="JetBrains Mono, monospace">EAST COURSE (東コース)</text>
+
+            <!-- Base Track Asphalt -->
+            <path id="suzuka-base-asphalt"
+              d="M 392 205 L 448 205 C 482 205, 492 175, 474 152 C 458 132, 434 148, 420 132 C 406 116, 422 98, 402 88 C 382 78, 366 96, 348 92 C 336 89, 332 100, 325 106 C 305 112, 280 128, 250 150 C 228 166, 215 178, 200 175 C 185 172, 185 152, 198 148 C 210 144, 192 135, 162 125 C 122 112, 92 124, 62 122 C 30 120, 26 78, 56 66 C 88 54, 130 76, 175 94 L 288 136 C 314 146, 326 164, 320 184 C 315 198, 324 205, 340 205 L 392 205"
+              fill="none" stroke="#1e293b" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+
+            <!-- Base Track Centerline -->
+            <path id="suzuka-full-path"
+              d="M 392 205 L 448 205 C 482 205, 492 175, 474 152 C 458 132, 434 148, 420 132 C 406 116, 422 98, 402 88 C 382 78, 366 96, 348 92 C 336 89, 332 100, 325 106 C 305 112, 280 128, 250 150 C 228 166, 215 178, 200 175 C 185 172, 185 152, 198 148 C 210 144, 192 135, 162 125 C 122 112, 92 124, 62 122 C 30 120, 26 78, 56 66 C 88 54, 130 76, 175 94 L 288 136 C 314 146, 326 164, 320 184 C 315 198, 324 205, 340 205 L 392 205"
+              fill="none" stroke="#64748b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+            <!-- Completed Lap Trail (animated stroke-dashoffset) -->
+            <path id="suzuka-progress-trail"
+              d="M 392 205 L 448 205 C 482 205, 492 175, 474 152 C 458 132, 434 148, 420 132 C 406 116, 422 98, 402 88 C 382 78, 366 96, 348 92 C 336 89, 332 100, 325 106 C 305 112, 280 128, 250 150 C 228 166, 215 178, 200 175 C 185 172, 185 152, 198 148 C 210 144, 192 135, 162 125 C 122 112, 92 124, 62 122 C 30 120, 26 78, 56 66 C 88 54, 130 76, 175 94 L 288 136 C 314 146, 326 164, 320 184 C 315 198, 324 205, 340 205 L 392 205"
+              fill="none" stroke="#00e5ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+
+            <!-- Overpass Visual Bridge Indicator -->
+            <line x1="262" y1="120" x2="285" y2="129" stroke="#38bdf8" stroke-width="2" opacity="0.8" />
+            <line x1="256" y1="134" x2="279" y2="143" stroke="#38bdf8" stroke-width="2" opacity="0.8" />
+            <text x="276" y="114" fill="#38bdf8" font-size="8.5" font-family="JetBrains Mono, monospace" text-anchor="middle">OVERPASS</text>
+
+            <!-- Start / Finish Line -->
+            <line x1="392" y1="194" x2="392" y2="216" stroke="#e10600" stroke-width="3" />
+            <text x="392" y="232" fill="#e10600" font-size="9" font-weight="bold" font-family="JetBrains Mono, monospace" text-anchor="middle">START / FINISH</text>
+
+            <!-- Clickable Sector Nodes -->
+            <g id="svg-sector-nodes"></g>
+
+            <!-- Smoothly Traveling Active Car Marker -->
+            <g id="active-car-marker" transform="translate(392, 205)">
+              <circle r="11" fill="#e10600" opacity="0.35" class="pulse-ring"></circle>
+              <circle r="6.5" fill="#e10600" stroke="#ffffff" stroke-width="2" filter="url(#glowRed)"></circle>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 7-Era Relay Lineup -->
+      <div class="bg-[#111520] border border-slate-800 rounded-xl p-4 flex-1">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-mono-tech font-bold tracking-wider text-slate-200 uppercase">
+            7-ERA SIM RELAY LINEUP
+          </h3>
+          <span class="text-[11px] text-slate-400">クリックで区間ジャンプ</span>
+        </div>
+        <div id="sector-list" class="flex flex-col gap-2"></div>
+
+        <!-- Keyboard Shortcut Legend -->
+        <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2 font-mono-tech">
+          <span>[Space] 再生/停止</span>
+          <span>[← / →] 区間移動</span>
+          <span>[R] ランダム</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg bg-slate-900 border border-cyan-500/50 text-xs text-white shadow-xl font-semibold"></div>
+
+  <script>
+    // =========================================================================
+    // 1. Grounded 7-Era All-Sim (Assetto Corsa) Suzuka Dataset
+    //    pathStart / pathEnd map each sector continuously along 0.0 -> 1.0 lap
+    // =========================================================================
+    const STORAGE_KEY = 'suzuka_sim_timetravel_v2';
+    const TRACK_LENGTH_KM = 5.807;
+
+    const DEFAULT_SECTORS = [
+      {
+        id: 1,
+        name: "1〜2コーナー（ファーストカーブ）",
+        shortName: "T1-2",
+        radius: "R100 → R60",
+        era: "1967",
+        engine: "3.0L V12",
+        specTag: "5MT • Non-Wing",
+        machine: "1967 Honda RA300（葉巻型・ノンウィング）",
+        channel: "Bagg",
+        videoId: "JeA15Qty7Os",
+        startSec: 25,
+        endSec: 42,
+        pathStart: 0.00,
+        pathEnd: 0.14,
+        labelDx: 22,
+        labelDy: 24,
+        driving: "メインストレート約800mの最高速から、ブレーキを残しながら1コーナー（100R）へ飛び込み、そのまま左へ回り込む2コーナー（60R）へ繋ぐ鈴鹿の入口。1985年の改修で100Rと60Rを短い直線で繋ぐ現在の形状になり、進入スピードと立ち上がりのトラクションがS字の初速を決める。",
+        machineTech: "ウィングが存在しない葉巻型ボディに、2,991ccのホンダRA273E型V12エンジンを搭載。ダウンフォースが皆無のため細いバイアスタイヤのメカニカルグリップだけで曲がる必要があり、アクセルとカウンターステアで車体をねじ伏せるアナログの極致。",
+        legend: "ホンダRA300は1967年イタリアGPでデビューウィンを飾った伝説のマシン。当時オンボードカメラは存在しなかったため、鈴鹿を駆ける葉巻型V12のドライバー目線はレースシムだからこそ味わえるタイムトラベル体験。"
+      },
+      {
+        id: 2,
+        name: "S字コーナー〜逆バンク〜ダンロップ",
+        shortName: "S字",
+        radius: "R70 → R85 → R210",
+        era: "1988",
+        engine: "1.5L V6 Turbo",
+        specTag: "6MT H-Pattern • Turbo",
+        machine: "1988 McLaren MP4/4（ターボ最終年）",
+        channel: "Dido",
+        videoId: "bWBtM4QCR_M",
+        startSec: 36,
+        endSec: 54,
+        pathStart: 0.14,
+        pathEnd: 0.31,
+        labelDx: 14,
+        labelDy: -16,
+        driving: "左右にテンポよく切り返す鈴鹿最大のハイライト。1つ目のリズムが狂うと、続く逆バンクから登りのダンロップコーナー（NIPPOコーナー）まで連鎖的にタイムを失う。アクセルの微調整でフロント荷重を乗せ続ける繊細なリズム感が試される。",
+        machineTech: "F1ターボ時代最終年の1988年、16戦15勝を挙げた伝説のMP4/4。1.5L V6ターボは強烈なターボラグを伴い、さらにクラッチとHパターンシフトを右手で操作しながらS字を舞う、ドライバーの技量が剥き出しになる時代。",
+        legend: "1988年日本GP、アイルトン・セナはスタートでエンストしかける絶体絶命のピンチから下り坂の押し掛けで再始動。驚異の追い上げでプロストを抜き去り、初のワールドチャンピオンをここ鈴鹿で決めた。"
+      },
+      {
+        id: 3,
+        name: "デグナーカーブ 1 & 2",
+        shortName: "デグナー",
+        radius: "R15 → R25",
+        era: "2004",
+        engine: "3.0L V10",
+        specTag: "7-Speed Paddle • 19,000rpm",
+        machine: "2004 Ferrari F2004（V10黄金期）",
+        channel: "Alan Ruggero",
+        videoId: "qX5WlFwwqg4",
+        startSec: 38,
+        endSec: 50,
+        pathStart: 0.31,
+        pathEnd: 0.43,
+        labelDx: 0,
+        labelDy: -16,
+        driving: "1987年のF1初開催に合わせて80Rの単一コーナーから15Rと25Rの2連複合コーナーへ改修。1個目に勇気を持って高速進入し、縁石をかすめてアウトへ膨らみつつ、一瞬の直線で2個目へ急減速するスリル満点の難所。",
+        machineTech: "F1史上もっとも甲高い咆哮を響かせた3.0L自然吸気V10エンジンの到達点。車重わずか600kg台（現代より約200kg軽い）の軽量シャシーとグルーブドタイヤの組み合わせで、鋭い回頭性と超高回転サウンドを誇る。",
+        legend: "名前の由来は1962年の初レースで転倒した東ドイツのライダー、エルンスト・デグナー。2004年日本GPでは台風直撃による日曜ワンデー開催という異例の週末を、ミハエル・シューマッハがF2004で完勝した。"
+      },
+      {
+        id: 4,
+        name: "立体交差〜NISSINブレーキヘアピン",
+        shortName: "ヘアピン",
+        radius: "低速ヘアピン",
+        era: "2013",
+        engine: "2.4L V8",
+        specTag: "7-Speed • V8 + KERS + DRS",
+        machine: "2013 Red Bull RB9（V8時代最終盤）",
+        channel: "Alexpozza",
+        videoId: "5_NSmNU2lcA",
+        startSec: 50,
+        endSec: 63,
+        pathStart: 0.43,
+        pathEnd: 0.56,
+        labelDx: -30,
+        labelDy: 20,
+        driving: "F1カレンダーで唯一の立体交差をくぐった先に待つ、鈴鹿屈指の低速ヘアピン。出口から200Rを経てスプーンまで長い全開加速区間が続くため、進入で突っ込みすぎず立ち上がり重視で真っすぐ加速するラインが命。",
+        machineTech: "自然吸気2.4L V8エンジンの最終年（2013年）。排気ガスをディフューザーへ吹き付けてダウンフォースを稼ぐブロウン・ディフューザー技術とKERS（運動エネルギー回生）が成熟し、低速ヘアピンからのトラクションが異次元だった。",
+        legend: "2013年日本GPでセバスチャン・ベッテルがRB9で鈴鹿4勝目を挙げ、後半戦9連勝・4年連続王座へと突き進んだ。立体交差の下をくぐり抜ける瞬間のV8の反響音は鈴鹿名物。"
+      },
+      {
+        id: 5,
+        name: "200R〜スプーンカーブ",
+        shortName: "スプーン",
+        radius: "R60 → R60",
+        era: "2024",
+        engine: "2.0L I4 Turbo",
+        specTag: "SF23 • 6-Speed Paddle",
+        machine: "SUPER FORMULA（日本最高峰フォーミュラ）",
+        channel: "Camtool-Man",
+        videoId: "44c-R_N24r0",
+        startSec: 63,
+        endSec: 78,
+        pathStart: 0.56,
+        pathEnd: 0.74,
+        labelDx: 0,
+        labelDy: -22,
+        driving: "200Rを全開で抜け、食器のスプーンに似た2連の複合左コーナーへ。1984年に入口・出口とも60Rへ改修された。出口の先に約1,000mの西ストレートが控えるため、2個目のクリップとアクセルオンのタイミングがラップタイムを左右する。",
+        machineTech: "F1に次ぐ世界最速クラスのコーナリング速度を誇る日本のスーパーフォーミュラ。軽量なダラーラ製ワンメイクシャシーに2.0L直4ターボを搭載し、コーナリング性能の高さから「鈴鹿を最も気持ちよく攻められるマシン」と評される。",
+        legend: "鈴鹿最多6勝・8ポール・9表彰台を誇るミハエル・シューマッハが最も得意とした区間のひとつ。2026年には西コース全体の路面再舗装も行われ、グリップと通過速度がさらに進化している。"
+      },
+      {
+        id: 6,
+        name: "西ストレート〜130R",
+        shortName: "130R",
+        radius: "超高速左コーナー",
+        era: "2025",
+        engine: "1.6L V6 Hybrid",
+        specTag: "8-Speed • Ground Effect",
+        machine: "2025 Red Bull RB21（予選最速世代）",
+        channel: "FlyingF1nn",
+        videoId: "1zbbQmz3jXI",
+        startSec: 78,
+        endSec: 90,
+        pathStart: 0.74,
+        pathEnd: 0.87,
+        labelDx: 6,
+        labelDy: -16,
+        driving: "約1,000mの西ストレート全開から、時速320km/h超のまま一気に左へ切れ込む伝説の超高速コーナー。現代のグラウンドエフェクトF1マシンではアクセル全開で駆け抜け、強烈な横Gがドライバーの首を襲う。",
+        machineTech: "床下のベンチュリトンネルで膨大なダウンフォースを生むグラウンドエフェクト世代の集大成。2025年日本GP予選ではマックス・フェルスタッペンが1分26秒983という鈴鹿史上最速の予選ラップを叩き出した。",
+        legend: "2005年日本GP、フェルナンド・アロンソがミハエル・シューマッハを時速300km/h超の130Rアウト側から抜き去った伝説のオーバーテイクの舞台。世界中のF1ファンに語り継がれる名場面。"
+      },
+      {
+        id: 7,
+        name: "Astemoシケイン〜最終コーナー〜チェッカー",
+        shortName: "シケイン",
+        radius: "R9.5 → R20 → R250",
+        era: "2026",
+        engine: "2026 Next-Gen PU",
+        specTag: "50/50 Electric • Active Aero",
+        machine: "2026 F1 New Regulations（次世代規定）",
+        channel: "RacingClipzw",
+        videoId: "Bk0vXLkNAqk",
+        startSec: 88,
+        endSec: 102,
+        pathStart: 0.87,
+        pathEnd: 1.00,
+        labelDx: -34,
+        labelDy: 15,
+        driving: "130Rの全開から一気に急減速して右・左と切り返す最終関門。1991年に入口が30m最終コーナー寄りに改修された。1個目を小回りで処理し、2個目の縁石を乗り越えて下りの最終コーナーへ立ち上がれば、5.807kmの1周が完結する。",
+        machineTech: "2026年から導入された新レギュレーション世代。電動出力比率が大幅に引き上げられ、ストレートとコーナーでウィング角度が自動で変わるアクティブ・エアロダイナミクスとエネルギー回生（スーパー・クリッピング）の駆け引きが鍵となる。",
+        legend: "1989年のセナ対プロスト接触劇をはじめ、幾度ものタイトル決定とオーバーテイクドラマを生んだ鈴鹿の最終決戦場。ここを抜けてコントロールラインを切った瞬間、1967年から2026年までの60年近いタイムトラベルが1周で繋がる。"
+      }
+    ];
+
+    // State
+    let sectors = loadSavedSectors();
+    let currentIndex = 0;
+    let isPlayingRelay = false;
+    let isLoop = true;
+    let isShuffle = false;
+    let pollInterval = null;
+    let transitionTimeout = null;
+    let sectorElapsed = 0;
+    let totalPathLen = 0;
+
+    function loadSavedSectors() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === DEFAULT_SECTORS.length) {
+            return DEFAULT_SECTORS.map((def, i) => ({
+              ...def,
+              videoId: parsed[i].videoId || def.videoId,
+              startSec: Number.isFinite(Number(parsed[i].startSec)) ? Number(parsed[i].startSec) : def.startSec,
+              endSec: Number.isFinite(Number(parsed[i].endSec)) ? Number(parsed[i].endSec) : def.endSec
+            }));
+          }
+        }
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(DEFAULT_SECTORS));
+    }
+
+    function saveSectors() {
+      try {
+        const compact = sectors.map(s => ({
+          id: s.id,
+          name: s.shortName,
+          videoId: s.videoId,
+          startSec: s.startSec,
+          endSec: s.endSec
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+      } catch (_) {}
+    }
+
+    // DOM refs
+    const fullLapBar = document.getElementById('full-lap-bar');
+    const lapDistanceKm = document.getElementById('lap-distance-km');
+    const lapPctText = document.getElementById('lap-pct-text');
+    const badgeSector = document.getElementById('badge-sector');
+    const badgeEra = document.getElementById('badge-era');
+    const badgeWindow = document.getElementById('badge-window');
+    const sectorTimeDisplay = document.getElementById('sector-time-display');
+    const transitionOverlay = document.getElementById('transition-overlay');
+    const transCorner = document.getElementById('trans-corner');
+    const transMachine = document.getElementById('trans-machine');
+    const transBar = document.getElementById('trans-bar');
+    const errorOverlay = document.getElementById('error-overlay');
+    const errYtLink = document.getElementById('err-yt-link');
+    const btnOpenYt = document.getElementById('btn-open-yt');
+
+    const guideRadius = document.getElementById('guide-radius');
+    const guideChannel = document.getElementById('guide-channel');
+    const guideCornerTitle = document.getElementById('guide-corner-title');
+    const guideMachineTitle = document.getElementById('guide-machine-title');
+    const guideSpecTag = document.getElementById('guide-spec-tag');
+    const guideDriving = document.getElementById('guide-driving');
+    const guideMachineTech = document.getElementById('guide-machine-tech');
+    const guideLegend = document.getElementById('guide-legend');
+
+    const fullPathEl = document.getElementById('suzuka-full-path');
+    const progressTrailEl = document.getElementById('suzuka-progress-trail');
+    const svgNodesGroup = document.getElementById('svg-sector-nodes');
+    const activeCarMarker = document.getElementById('active-car-marker');
+    const sectorListEl = document.getElementById('sector-list');
+
+    const btnAutoLap = document.getElementById('btn-auto-lap');
+    const autoLapLabel = document.getElementById('auto-lap-label');
+    const btnLoop = document.getElementById('btn-loop-toggle');
+    const loopLabel = document.getElementById('loop-label');
+    const btnShuffle = document.getElementById('btn-shuffle-mode');
+    const shuffleLabel = document.getElementById('shuffle-label');
+    const tunerDrawer = document.getElementById('tuner-drawer');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+    }
+
+    // Update car position smoothly along the continuous 8-shaped SVG path
+    function updateLapProgressVisual(sectorFraction) {
+      const sec = sectors[currentIndex];
+      const clampedFrac = Math.min(1, Math.max(0, sectorFraction));
+      const overallFrac = sec.pathStart + (sec.pathEnd - sec.pathStart) * clampedFrac;
+
+      // Top telemetry bar & km readout
+      const pct = Math.round(overallFrac * 100);
+      fullLapBar.style.width = `${overallFrac * 100}%`;
+      lapPctText.textContent = `${pct}%`;
+      lapDistanceKm.textContent = `${(overallFrac * TRACK_LENGTH_KM).toFixed(2)} km`;
+
+      // SVG path trail & moving car dot
+      if (totalPathLen > 0) {
+        const distOnPath = overallFrac * totalPathLen;
+        progressTrailEl.style.strokeDasharray = `${totalPathLen}`;
+        progressTrailEl.style.strokeDashoffset = `${Math.max(0, totalPathLen - distOnPath)}`;
+        const pt = fullPathEl.getPointAtLength(distOnPath);
+        activeCarMarker.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+      }
+    }
+
+    function renderSvgNodes() {
+      if (!totalPathLen) return;
+      svgNodesGroup.innerHTML = '';
+      sectors.forEach((sec, idx) => {
+        const midFrac = (sec.pathStart + sec.pathEnd) / 2;
+        const pt = fullPathEl.getPointAtLength(midFrac * totalPathLen);
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'cursor-pointer');
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', pt.x.toFixed(1));
+        circle.setAttribute('cy', pt.y.toFixed(1));
+        circle.setAttribute('r', idx === currentIndex ? '8.5' : '6.5');
+        circle.setAttribute('fill', idx === currentIndex ? '#e10600' : '#0f172a');
+        circle.setAttribute('stroke', idx === currentIndex ? '#ffffff' : '#94a3b8');
+        circle.setAttribute('stroke-width', '2');
+
+        const num = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        num.setAttribute('x', pt.x.toFixed(1));
+        num.setAttribute('y', (pt.y + 3.2).toFixed(1));
+        num.setAttribute('text-anchor', 'middle');
+        num.setAttribute('fill', '#ffffff');
+        num.setAttribute('font-size', '8.5');
+        num.setAttribute('font-weight', 'bold');
+        num.setAttribute('font-family', 'JetBrains Mono, monospace');
+        num.textContent = String(sec.id);
+
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', (pt.x + (sec.labelDx || 0)).toFixed(1));
+        label.setAttribute('y', (pt.y + (sec.labelDy !== undefined ? sec.labelDy : -14)).toFixed(1));
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('fill', idx === currentIndex ? '#00e5ff' : '#cbd5e1');
+        label.setAttribute('font-size', '9.5');
+        label.setAttribute('font-weight', idx === currentIndex ? 'bold' : 'normal');
+        label.textContent = sec.shortName;
+
+        g.appendChild(circle);
+        g.appendChild(num);
+        g.appendChild(label);
+        g.addEventListener('click', () => selectSector(idx, true, true));
+        svgNodesGroup.appendChild(g);
+      });
+    }
+
+    function renderSectorList() {
+      sectorListEl.innerHTML = '';
+      sectors.forEach((sec, idx) => {
+        const dur = Math.max(1, sec.endSec - sec.startSec);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `sector-btn w-full text-left px-3 py-2.5 rounded-lg border border-slate-800 bg-[#0c0f18] hover:border-slate-600 transition flex items-center justify-between gap-2 ${idx === currentIndex ? 'active' : ''}`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 h-6 rounded-md font-mono-tech text-xs font-bold flex items-center justify-center shrink-0 ${idx === currentIndex ? 'bg-[#e10600] text-white' : 'bg-slate-800 text-slate-300'}">
+              ${sec.id}
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${sec.name}</div>
+              <div class="text-[11px] text-slate-400 truncate">${sec.machine}</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono-tech text-[10px] text-cyan-300">${sec.era}</div>
+            <div class="text-[10px] font-mono-tech text-slate-500 mt-0.5">${sec.startSec}s–${sec.endSec}s (${dur}s)</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => selectSector(idx, true, true));
+        sectorListEl.appendChild(btn);
+      });
+    }
+
+    function syncEditorialAndTuner(sec) {
+      const dur = Math.max(1, sec.endSec - sec.startSec);
+      badgeSector.textContent = `SECTOR ${sec.id} / ${sectors.length}`;
+      badgeEra.textContent = `${sec.era} • ${sec.engine}`;
+      badgeWindow.textContent = `${sec.startSec}s → ${sec.endSec}s`;
+      sectorTimeDisplay.textContent = `0.0s / ${dur.toFixed(1)}s`;
+
+      guideRadius.textContent = sec.radius;
+      guideChannel.textContent = `Sim Source: ${sec.channel} (Assetto Corsa)`;
+      guideCornerTitle.textContent = sec.name;
+      guideMachineTitle.textContent = `${sec.machine} — ${sec.engine}`;
+      guideSpecTag.textContent = sec.specTag;
+      guideDriving.textContent = sec.driving;
+      guideMachineTech.textContent = sec.machineTech;
+      guideLegend.textContent = sec.legend;
+
+      const ytUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(sec.videoId)}&t=${sec.startSec}s`;
+      btnOpenYt.href = ytUrl;
+      errYtLink.href = ytUrl;
+
+      document.getElementById('tuner-sector-name').textContent = `Sector ${sec.id}: ${sec.shortName}`;
+      document.getElementById('input-yt-url').value = sec.videoId;
+      document.getElementById('input-start-sec').value = sec.startSec;
+      document.getElementById('input-end-sec').value = sec.endSec;
+    }
+
+    // Load video via standard YouTube embed iframe (avoids YT IFrame API Error 153)
+    function loadSectorVideo(sec, autoplay) {
+      errorOverlay.classList.add('hidden');
+      sectorElapsed = 0;
+      const iframe = document.getElementById('yt-player');
+      const auto = autoplay ? 1 : 0;
+      iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(sec.videoId)}?start=${sec.startSec}&end=${sec.endSec}&autoplay=${auto}&rel=0&modestbranding=1&playsinline=1`;
+    }
+
+    function selectSector(idx, withTransition, autoplay) {
+      currentIndex = (idx + sectors.length) % sectors.length;
+      const sec = sectors[currentIndex];
+
+      syncEditorialAndTuner(sec);
+      renderSvgNodes();
+      renderSectorList();
+      updateLapProgressVisual(0);
+
+      clearTimeout(transitionTimeout);
+      if (withTransition) {
+        transCorner.textContent = `SECTOR ${sec.id}: ${sec.name}`;
+        transMachine.textContent = `${sec.era} • ${sec.engine} — ${sec.machine}`;
+        transBar.style.width = '0%';
+        transitionOverlay.classList.remove('hidden');
+        loadSectorVideo(sec, autoplay);
+        requestAnimationFrame(() => {
+          transBar.style.width = '100%';
+        });
+        transitionTimeout = setTimeout(() => {
+          transitionOverlay.classList.add('hidden');
+        }, 950);
+      } else {
+        transitionOverlay.classList.add('hidden');
+        loadSectorVideo(sec, autoplay);
+      }
+    }
+
+    function advanceNextSector() {
+      if (isShuffle) {
+        let nextIdx = currentIndex;
+        while (nextIdx === currentIndex && sectors.length > 1) {
+          nextIdx = Math.floor(Math.random() * sectors.length);
+        }
+        selectSector(nextIdx, true, true);
+        return;
+      }
+
+      if (currentIndex === sectors.length - 1 && !isLoop) {
+        stopRelay();
+        updateLapProgressVisual(1);
+        showToast('鈴鹿1周 5.807km 完走！チェッカーフラッグ！');
+        return;
+      }
+      selectSector(currentIndex + 1, true, true);
+    }
+
+    function startPolling() {
+      clearInterval(pollInterval);
+      pollInterval = setInterval(() => {
+        if (!isPlayingRelay) return;
+        const sec = sectors[currentIndex];
+        const dur = Math.max(1, sec.endSec - sec.startSec);
+        sectorElapsed += 0.25;
+        const frac = Math.min(1, sectorElapsed / dur);
+        sectorTimeDisplay.textContent = `${Math.min(dur, sectorElapsed).toFixed(1)}s / ${dur.toFixed(1)}s`;
+        updateLapProgressVisual(frac);
+        if (sectorElapsed >= dur) {
+          advanceNextSector();
+        }
+      }, 250);
+    }
+
+    function startRelay() {
+      isPlayingRelay = true;
+      autoLapLabel.textContent = 'リレーを一時停止';
+      btnAutoLap.classList.remove('bg-[#e10600]', 'hover:bg-red-600');
+      btnAutoLap.classList.add('bg-cyan-600', 'hover:bg-cyan-500');
+      selectSector(currentIndex, true, true);
+      startPolling();
+      showToast('7時代 鈴鹿1周リレー再生スタート！');
+    }
+
+    function stopRelay() {
+      isPlayingRelay = false;
+      clearInterval(pollInterval);
+      autoLapLabel.textContent = '1周リレー再生';
+      btnAutoLap.classList.add('bg-[#e10600]', 'hover:bg-red-600');
+      btnAutoLap.classList.remove('bg-cyan-600', 'hover:bg-cyan-500');
+    }
+
+    function parseYouTubeId(raw) {
+      const text = (raw || '').trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(text)) return text;
+      const m = text.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
+    // Control Event Listeners
+    btnAutoLap.addEventListener('click', () => {
+      if (isPlayingRelay) stopRelay();
+      else startRelay();
+    });
+
+    btnLoop.addEventListener('click', () => {
+      isLoop = !isLoop;
+      loopLabel.textContent = `ループ: ${isLoop ? 'ON' : 'OFF'}`;
+      btnLoop.classList.toggle('text-cyan-300', isLoop);
+      btnLoop.classList.toggle('border-cyan-500/40', isLoop);
+      btnLoop.classList.toggle('text-slate-400', !isLoop);
+      showToast(isLoop ? '1周ループ再生ON' : '1周完走で停止します');
+    });
+
+    btnShuffle.addEventListener('click', () => {
+      isShuffle = !isShuffle;
+      shuffleLabel.textContent = `ランダム: ${isShuffle ? 'ON' : 'OFF'}`;
+      btnShuffle.classList.toggle('border-amber-400', isShuffle);
+      btnShuffle.classList.toggle('text-amber-300', isShuffle);
+      showToast(isShuffle ? 'ランダム周回モードON' : '順番1周リレーに戻しました');
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => selectSector(currentIndex - 1, true, true));
+    document.getElementById('btn-next').addEventListener('click', () => advanceNextSector());
+    document.getElementById('btn-replay-sector').addEventListener('click', () => selectSector(currentIndex, false, true));
+    document.getElementById('btn-err-skip').addEventListener('click', () => advanceNextSector());
+
+    // Tuner Controls
+    document.getElementById('btn-toggle-tuner').addEventListener('click', () => {
+      tunerDrawer.classList.toggle('hidden');
+    });
+    document.getElementById('btn-close-tuner').addEventListener('click', () => {
+      tunerDrawer.classList.add('hidden');
+    });
+
+    document.getElementById('btn-capture-start').addEventListener('click', () => {
+      const sec = sectors[currentIndex];
+      const est = Math.floor(sec.startSec + sectorElapsed);
+      document.getElementById('input-start-sec').value = est;
+      showToast(`開始点を ${est}秒 にセットしました（微調整も可能です）`);
+    });
+
+    document.getElementById('btn-capture-end').addEventListener('click', () => {
+      const sec = sectors[currentIndex];
+      const est = Math.max(sec.startSec + 2, Math.ceil(sec.startSec + sectorElapsed));
+      document.getElementById('input-end-sec').value = est;
+      showToast(`終了点を ${est}秒 にセットしました（微調整も可能です）`);
+    });
+
+    document.getElementById('btn-apply-tuner').addEventListener('click', () => {
+      const parsedId = parseYouTubeId(document.getElementById('input-yt-url').value);
+      const startSec = Math.max(0, Math.floor(Number(document.getElementById('input-start-sec').value) || 0));
+      const endSec = Math.max(startSec + 2, Math.floor(Number(document.getElementById('input-end-sec').value) || (startSec + 12)));
+      if (!parsedId) {
+        showToast('有効なYouTube URLまたは11文字のIDを入力してください');
+        return;
+      }
+      sectors[currentIndex].videoId = parsedId;
+      sectors[currentIndex].startSec = startSec;
+      sectors[currentIndex].endSec = endSec;
+      saveSectors();
+      selectSector(currentIndex, false, true);
+      showToast(`Sector ${sectors[currentIndex].id} を ${startSec}s–${endSec}s で保存・再生しました`);
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const jsonStr = JSON.stringify(sectors.map(s => ({
+        id: s.id, name: s.shortName, videoId: s.videoId, startSec: s.startSec, endSec: s.endSec
+      })), null, 2);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(jsonStr)
+          .then(() => showToast('7セクターのタイムスタンプJSONをコピーしました'))
+          .catch(() => fallbackCopy(jsonStr));
+      } else {
+        fallbackCopy(jsonStr);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('設定JSONをコピーしました'); }
+      catch (_) { showToast('コピーに失敗しました'); }
+      document.body.removeChild(ta);
+    }
+
+    document.getElementById('btn-toggle-import').addEventListener('click', () => {
+      document.getElementById('import-box').classList.toggle('hidden');
+    });
+
+    document.getElementById('btn-confirm-import').addEventListener('click', () => {
+      try {
+        const arr = JSON.parse(document.getElementById('input-import-json').value);
+        if (!Array.isArray(arr) || arr.length !== sectors.length) {
+          showToast('7セクター分のJSON配列を入力してください');
+          return;
+        }
+        sectors = sectors.map((sec, i) => ({
+          ...sec,
+          videoId: parseYouTubeId(arr[i].videoId) || sec.videoId,
+          startSec: Number.isFinite(Number(arr[i].startSec)) ? Number(arr[i].startSec) : sec.startSec,
+          endSec: Number.isFinite(Number(arr[i].endSec)) ? Number(arr[i].endSec) : sec.endSec
+        }));
+        saveSectors();
+        document.getElementById('import-box').classList.add('hidden');
+        selectSector(0, true, false);
+        showToast('JSONからタイムスタンプを読み込みました');
+      } catch (_) {
+        showToast('JSONの形式が正しくありません');
+      }
+    });
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      sectors = JSON.parse(JSON.stringify(DEFAULT_SECTORS));
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      selectSector(0, true, false);
+      showToast('初期の7時代シム設定に戻しました');
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (isPlayingRelay) stopRelay();
+        else startRelay();
+      } else if (e.code === 'ArrowRight') {
+        advanceNextSector();
+      } else if (e.code === 'ArrowLeft') {
+        selectSector(currentIndex - 1, true, true);
+      } else if (e.key === 'r' || e.key === 'R') {
+        selectSector(Math.floor(Math.random() * sectors.length), true, true);
+      }
+    });
+
+    // Init
+    window.onload = () => {
+      if (window.lucide) window.lucide.createIcons();
+      totalPathLen = fullPathEl.getTotalLength();
+      selectSector(0, false, false);
+
+
+    };
+  </script>
+</body>
+</html>
